@@ -1,0 +1,92 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>EU Funding Search</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="p-4">
+    <div class="container">
+        <h1 class="mb-4">EU Funding Search</h1>
+        <div class="mb-3">
+            <input type="text" id="keyword" class="form-control" placeholder="Enter keyword (e.g. climate)">
+        </div>
+        <button onclick="searchFunding()" class="btn btn-primary mb-4">Search</button>
+
+        <h3>Open Calls</h3>
+        <ul id="calls" class="list-group mb-4"></ul>
+
+        <h3>Projects</h3>
+        <ul id="projects" class="list-group mb-4"></ul>
+
+        <h3>Organizations</h3>
+        <ul id="organizations" class="list-group mb-4"></ul>
+    </div>
+
+    <script>
+        async function searchFunding() {
+            const keyword = document.getElementById('keyword').value;
+            const url = "https://corsproxy.io/?https://api.tech.ec.europa.eu/search-api/prod/rest/search?apiKey=SEDIA";
+            const payload = {
+                text: keyword,
+                frameworkProgramme: ["43108390"],
+                programmePeriod: ["2021 - 2027"],
+                type: ["1", "2"]
+            };
+
+            const response = await fetch(url, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(payload)
+            });
+
+            const data = await response.json();
+
+            const callsList = document.getElementById("calls");
+            const projectsList = document.getElementById("projects");
+            const orgList = document.getElementById("organizations");
+
+            callsList.innerHTML = "";
+            projectsList.innerHTML = "";
+            orgList.innerHTML = "";
+
+            const calls = data.data.filter(item => item.type === "1");
+            const projects = data.data.filter(item => item.type === "2");
+
+            calls.forEach(call => {
+                const li = document.createElement("li");
+                li.className = "list-group-item";
+                li.innerHTML = `<a href="${call.url}" target="_blank">${call.title}</a>`;
+                callsList.appendChild(li);
+            });
+
+            projects.forEach(project => {
+                const li = document.createElement("li");
+                li.className = "list-group-item";
+                li.innerHTML = `<a href="${project.url}" target="_blank">${project.title}</a>`;
+                projectsList.appendChild(li);
+            });
+
+            const orgCount = {};
+            projects.forEach(project => {
+                if (project.organisations) {
+                    project.organisations.forEach(org => {
+                        orgCount[org.name] = (orgCount[org.name] || 0) + 1;
+                    });
+                }
+            });
+
+            const sortedOrgs = Object.entries(orgCount).sort((a, b) => b[1] - a[1]);
+            sortedOrgs.forEach(([name, count]) => {
+                const li = document.createElement("li");
+                li.className = "list-group-item";
+                li.textContent = `${name} (${count} projects)`;
+                orgList.appendChild(li);
+            });
+        }
+    </script>
+</body>
+</html>
